@@ -1,32 +1,29 @@
-"""The Funniest One-Line Text From Your Alarm Clock After the Fifth Snooze.
-
-Writes one line (1-139 chars) to entry.txt in MAKEFUN_OUTPUT_DIR
-(fallback /output).
-"""
+"""A text from the alarm clock, after the fifth snooze."""
 
 import os
+from pathlib import Path
 
-LINE = "Fifth snooze? Bold. I told your 9 a.m. meeting you're 'on your way' — emotionally, you're still in the blanket."
+LINE = "Fifth snooze? Bold. I told your 9 a.m. meeting you're 'on your way' - emotionally, you're still in the blanket."
+LIMIT = 139
 
 
-def validate(line):
-    if not line.strip():
-        raise ValueError("entry is empty or only whitespace")
-    if "\n" in line or "\r" in line:
-        raise ValueError("entry must be a single line")
-    if not 1 <= len(line) <= 139:
-        raise ValueError("entry must be 1-139 characters, got %d" % len(line))
-    line.encode("utf-8")
-    return line
+def guard(text, limit=LIMIT):
+    """Wake-up checks: tidy edges, one line, within the char budget."""
+    if not text:
+        raise ValueError("alarm said nothing at all")
+    if text.strip() != text:
+        raise ValueError("no leading or trailing whitespace")
+    if "\n" in text or "\r" in text:
+        raise ValueError("single line required")
+    if len(text) > limit:
+        raise ValueError(f"{len(text)} chars, over the {limit} limit")
 
 
 def main():
-    line = validate(LINE.strip())
-    assert 1 <= len(line) <= 139
-    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output"
-    os.makedirs(out_dir, exist_ok=True)
-    with open(os.path.join(out_dir, "entry.txt"), "w", encoding="utf-8") as f:
-        f.write(line.rstrip() + "\n")
+    guard(LINE)
+    out = Path(os.getenv("MAKEFUN_OUTPUT_DIR", "/output"))
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "entry.txt").write_text(LINE + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":
